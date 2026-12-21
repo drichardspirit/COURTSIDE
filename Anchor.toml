@@ -1,0 +1,5 @@
+[programs.devnet]
+courtside="EZZXe5oUJrwBjRUsg3aWUG4ewPehwwfcbj92cafrEEJG"
+[provider]
+cluster="Devnet"
+wallet="~/.config/solana/id.json"
