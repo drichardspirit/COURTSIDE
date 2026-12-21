@@ -1,0 +1,11 @@
+node_modules/
+dist/
+REF/
+.env*
+!.env.example
+*.log
+target/
+*.key
+*keypair*.json
+.vercel/
+.anchor/
