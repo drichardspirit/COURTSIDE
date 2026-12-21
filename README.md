@@ -1,40 +1,62 @@
 # COURTSIDE
 
-Play a 60-second 3D half-court game against the CPU. Pick **Play practice**. You wear orange. A wallet is optional. The wallet button connects the first compatible Solana Wallet Standard provider and displays its address. It does not sign in to a server or transfer assets.
-
-## Run
-
-Use Node 22.19 or newer with npm and WebGL 2.
-
-```sh
-npm ci
-npm run dev
-npm test
-npm run build
-npm run preview
-```
-
-On Windows, if npm omits the Rollup native binary, run `npm install --no-save @rollup/rollup-win32-x64-msvc@4.71.1` for this lockfile. Deploy the generated dist folder as static files with `npx vercel deploy ./dist --prod`.
+[Open the public demo](https://courtside-halfcourt.vercel.app/). Practice works without a wallet. The multiplayer build is under test. The production site may still show only practice.
 
 ## Play
 
-Move with WASD, arrow keys or the left stick. Dribbling is automatic. Hold Space or Shoot and release in the green band. Create space first to avoid a block. Use E or Guard within reach to steal or time a jump as the opponent releases. Chase missed shots for possession.
+Choose **Play practice** for the CPU. You wear orange on your screen. Move with WASD, arrows or the left stick. Hold Space or Shoot and release in the green band. Use E or Guard near the opponent to steal or jump to contest a release. Practice includes loose balls and rebounds.
 
-Each basket adds two. First to five or more wins, so three baskets end a game. The leader at 60 seconds wins. A tied clock shows OT and the next basket wins. Each side contributes a nominal 100 demo COURT POINTS. The result displays 200 for the winner and zero for the loser. Practice has no persistent balance or monetary value.
+Every basket adds two. First to at least five wins, so the winning basket normally takes you to six. At 60 seconds the leader wins. A tie starts sudden death. Each side enters with 100 demo COURT POINTS and the winner gets 200. There is no token, stored balance, real SOL stake or redemption.
 
-## Code
+## Two players on devnet
 
-- src/game.ts runs the CPU, movement, ball trajectory, scoring and possession with simulation steps no longer than 1/120 second.
-- src/scene.tsx draws the court, hoop and articulated players in React Three Fiber. All meshes and textures are generated in the app. REF screenshots stay local.
-- src/main.tsx handles the scoreboard, wallet discovery, menu, keyboard and pointer controls.
-- programs/courtside contains the experimental Anchor program. It uses the [official counter pattern](https://github.com/magicblock-labs/magicblock-engine-examples/tree/main/counter/anchor) with Anchor 1.0.2 and ephemeral-rollups-sdk 0.16.2. Practice never calls it.
+1. Use two distinct Solana Wallet Standard wallets with devnet enabled and enough devnet tokens for network fees and account rent. The host creates the account and pays for delegation. Use a single wallet extension per browser profile.
+2. The host selects **Create match** and signs the devnet transaction. Share the eight-character room code.
+3. The guest enters the code and selects **Join**. Both wallets authorize signing keys scoped to that room. After the guest signs, the host approves delegation.
+4. Keep both tabs open. Play starts after both sessions register readiness on MagicBlock EU. Each player sees their own avatar in orange and their opponent in blue.
+5. Online play changes possession after every shot or a ten-second possession timeout. The rollup scores the release and checks proximity and block timing. The ball arc is a visual replay. There are no contested rebounds online.
+6. Check **View match on Solana** after the result. Only the confirmed message means the room returned to its program on devnet with an award. If disconnected, use Join with the original code and wallet in the same tab. The clock keeps running.
 
-## Remaining online work
+## Local checks
 
-There is no live multiplayer UI yet. Build from Ubuntu with `cargo build-sbf --manifest-path programs/courtside/Cargo.toml --jobs 2`. Use Anchor CLI 1.0.2 for IDL generation. Keep the deployment key in ignored target/deploy. A fresh checkout needs its own program key and matching declare_id and Anchor.toml.
+Use Node 22.19+, npm and WebGL 2. Run from the project root.
 
-Before enabling online play, restrict actions to the delegated environment, verify the ER slot duration against the charge and movement limits, and test the two session signers. The current match-specific signer keys are a prototype without MagicBlock Session Keys expiry or renewal. The simplified program resolves shots at release and still needs parity with practice rebounds and defense.
+~~~sh
+npm ci
+npm test
+npm run build
+npm run dev
+~~~
 
-For a devnet test deploy with `solana program deploy --url devnet --program-id target/deploy/courtside-keypair.json target/deploy/courtside.so`. Create a room derived from court plus eight room bytes, join with a second wallet, and delegate to the selected validator. Wire the client to send sequenced movement, charge, release and guard instructions on the ER. Subscribe to Room, reconcile predictions and reload it on reconnect. Call finish once the winner field is set. Verify original program ownership and the same winner on devnet before displaying a confirmed result. Record the signatures and room address for judges. Never submit practice scores.
+If Windows npm omits the Rollup binary for this lockfile, run `npm install --no-save @rollup/rollup-win32-x64-msvc@4.71.1`. Serve the compiled files with `npm run preview`. The Vercel project serves dist as a static deployment. Keep the project association outside dist because Vite clears that folder.
 
-See [architecture](ARCHITECTURE.md), [tasks](TASKS.md) and [acceptance checks](MILESTONES.md).
+## Execution and verification
+
+The original Game class runs practice. Online extends it for the same renderer and controls, without invoking the CPU or local scoring. The client predicts movement, sends bounded intent at about 9 Hz while moving, subscribes to account changes and polls as a fallback. Each action carries an increasing sequence number. Neither client submits a score or winner.
+
+The Anchor program stores Room at the PDA derived from the bytes of court and the room code. The wallets register room keys at creation and join. The host delegates through MagicBlock. Both clients send ready, movement, charge, release, guard and clock updates to the same validator. The program stores addresses, positions, possession, shot data, scores, expiry and the award for each side. Winner 1 or 2 identifies the winning wallet by seat. Commit and undelegate returns the final account to devnet.
+
+The network constants live in src/chain.ts. The EU validator identity is pinned in Rust. Use only public RPC URLs. No frontend secrets or environment file are required.
+
+- Solana endpoint https://api.devnet.solana.com
+- Rollup endpoint https://devnet-eu.magicblock.app
+- [Program account](https://explorer.solana.com/address/EZZXe5oUJrwBjRUsg3aWUG4ewPehwwfcbj92cafrEEJG?cluster=devnet)
+- [MagicBlock example](https://github.com/magicblock-labs/magicblock-engine-examples/tree/main/counter/anchor) and [SDK](https://github.com/magicblock-labs/ephemeral-rollups-sdk)
+
+The program uses Anchor 1.2.2 with ephemeral-rollups-sdk 0.16.2 and Solana platform tools v1.52. Devnet requires the v3 target for new programs under SIMD-0500. Use Cargo directly in Ubuntu or WSL on a Linux filesystem. Anchor CLI 0.32 is unsuitable for this program. Keep program keypairs outside source control. A new deployment under a different key needs matching IDs in Rust, Anchor.toml and src/chain.ts.
+
+~~~sh
+cargo test --locked --lib -j 2
+cargo build-sbf --arch v3 --tools-version v1.52 --manifest-path programs/courtside/Cargo.toml --jobs 2
+~~~
+
+For a live test with the deployed program and a funded devnet CLI key at ~/.config/solana/id.json, bundle the script and run it in Linux. It checks the devnet genesis hash, creates an independent guest, funds that guest with 0.001 devnet SOL for fees, and uses two temporary match signers. It spends devnet rent and fees on each run. Only a final read matching the result counts as settlement proof.
+
+~~~sh
+npx esbuild scripts/devnet.ts --platform=node --bundle --packages=external --outfile=target/devnet.cjs
+node target/devnet.cjs
+~~~
+
+## Limitations
+
+The short-lived signers are application-specific. The MagicBlock Session Keys program is not used. A session seed in sessionStorage is accessible to same-origin scripts. It has no wallet authority and expires for gameplay 30 minutes after creation. Closing the tab loses the key. Abandoned rooms have no rent reclamation or automatic forfeit. Online timing assumes roughly 100 EU rollup slots per second. Network jitter affects shot timing. This prototype has not been audited.
