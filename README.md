@@ -1,6 +1,6 @@
 # COURTSIDE
 
-[Open the public demo](https://courtside-halfcourt.vercel.app/). Practice works without a wallet. The multiplayer build is under test. The production site may still show only practice.
+[Open the public demo](https://courtside-halfcourt.vercel.app/). Practice works without a wallet. For the verified devnet build run the local checks below. If the public site only shows practice, it still serves the earlier release.
 
 ## Play
 
@@ -43,12 +43,14 @@ The network constants live in src/chain.ts. The EU validator identity is pinned 
 - [Program account](https://explorer.solana.com/address/EZZXe5oUJrwBjRUsg3aWUG4ewPehwwfcbj92cafrEEJG?cluster=devnet)
 - [MagicBlock example](https://github.com/magicblock-labs/magicblock-engine-examples/tree/main/counter/anchor) and [SDK](https://github.com/magicblock-labs/ephemeral-rollups-sdk)
 
-The program uses Anchor 1.2.2 with ephemeral-rollups-sdk 0.16.2 and Solana platform tools v1.52. Devnet requires the v3 target for new programs under SIMD-0500. Use Cargo directly in Ubuntu or WSL on a Linux filesystem. Anchor CLI 0.32 is unsuitable for this program. Keep program keypairs outside source control. A new deployment under a different key needs matching IDs in Rust, Anchor.toml and src/chain.ts.
+The program uses Anchor 1.2.2 with ephemeral-rollups-sdk 0.16.2 and Solana platform tools v1.54. Devnet requires the v3 target for new programs under SIMD-0500. Use Cargo directly in Ubuntu or WSL on a Linux filesystem. Anchor CLI 0.32 is unsuitable for this program. Keep program keypairs outside source control. A new deployment under a different key needs matching IDs in Rust, Anchor.toml and src/chain.ts.
 
 ~~~sh
 cargo test --locked --lib -j 2
-cargo build-sbf --arch v3 --tools-version v1.52 --manifest-path programs/courtside/Cargo.toml --jobs 2
+cargo build-sbf --arch v3 --tools-version v1.54 --manifest-path programs/courtside/Cargo.toml --jobs 2
 ~~~
+
+Pin v1.54 and pass --arch v3 explicitly. The v1.52 linker emits a legacy ELF layout even when v3 compilation succeeds. The devnet loader requires the newer format. Run readelf -lh on target/deploy/courtside.so and check for Linux BPF, flags 3, read-only data first and executable code second.
 
 For a live test with the deployed program and a funded devnet CLI key at ~/.config/solana/id.json, bundle the script and run it in Linux. It checks the devnet genesis hash, creates an independent guest, funds that guest with 0.001 devnet SOL for fees, and uses two temporary match signers. It spends devnet rent and fees on each run. Only a final read matching the result counts as settlement proof.
 
@@ -56,6 +58,23 @@ For a live test with the deployed program and a funded devnet CLI key at ~/.conf
 npx esbuild scripts/devnet.ts --platform=node --bundle --packages=external --outfile=target/devnet.cjs
 node target/devnet.cjs
 ~~~
+
+To test both game controllers with automatic input, use the same CLI wallet as above. This creates another room and temporary guest. It checks both perspectives and waits for the same confirmed devnet account on each side.
+
+~~~sh
+npx esbuild scripts/controllers.ts --platform=node --bundle --packages=external --outfile=target/controllers.cjs
+node target/controllers.cjs
+~~~
+
+## Live verification
+
+The [program deployment](https://explorer.solana.com/tx/61bkk6hE5ztoVnBr2GAWZQRmeRiWq8dG29tnigszUUWbBamm6TGwCJCN9jca6EQbARN6kAfinmfDqjT98jLf4jnt?cluster=devnet) used the v1.54 build. Room [BBDBMLUU](https://explorer.solana.com/address/CM8edcG48WDWi2haQe3rDidJ6r8VHhGEKq2JQJxQw6wR?cluster=devnet) finished 6–0. The first wallet received 200 demo points and the second received zero.
+
+Follow [creation](https://explorer.solana.com/tx/5qE2q7qNtsnTdH9FbXJA9ovsS9K2y6JQcfWmHC65re3WkKYYUxiTGCWJTRZT5yAC5bP6y4k4mBTxMSqkJad3AgDH?cluster=devnet), [join](https://explorer.solana.com/tx/2YPxBJBWwwbRS2fhHwTq38actDRZ5KqTYjYuo32G3WMb8YhEaNxFBSGKLHbN5gmxH7FownCuP7ki2RgrzqV2cK5P?cluster=devnet), [delegation](https://explorer.solana.com/tx/gezSFR35oPmDv3i2b7tNjvUAfRQURcvZQqW4sDpnTbqwUW3bB3j6Xckzn9avYTJmG7kkBDzihYKZFeo47j5ux8H?cluster=devnet) and [return to Solana](https://explorer.solana.com/tx/2EaVooiNX9N2RNiSg4YxaJiKfcQK1TEmopxKG6r7C9oyxAKdtsfyv7tbwkyRbgmPKrFvbUZSHAJMA46en8hdJ4Zn?cluster=devnet). The ER release signature for the winning shot was `2nKHci9nxWjRRpASYvqUMWGpTY6aAviqkSiXXeQVoM9x7yjcFY4GP3SEQ8PPF83uVPqFPFxSDHjZSKLeswmYx5kr`.
+
+The second test ran two Online instances with separate signing keys and automatic controls in one Node process. Both confirmed [room AW2NT8G6](https://explorer.solana.com/address/8VxFmhRkP2nQj8b4wskUxy2Ww3hKGa1xrvgmvbY8sbya?cluster=devnet) at 6–0. Real browser wallet approval and physical mobile controls remain unverified.
+
+A repeat run in [room 33YFH8SJ](https://explorer.solana.com/address/HkiCsPmkSnwag1Cwz9FtyQBieWk3dJ4uSLsq7j52khWc?cluster=devnet) recovered from a DNS failure and settled 6–0 with 200–0 demo points. One input was rejected during play. The client reconciles from confirmed room updates.
 
 ## Limitations
 

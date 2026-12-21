@@ -1,6 +1,5 @@
 import {Buffer} from 'buffer'
 import {Connection, Keypair, PublicKey, SystemProgram, Transaction, TransactionInstruction} from '@solana/web3.js'
-import bs58 from 'bs58'
 
 export const program=new PublicKey('EZZXe5oUJrwBjRUsg3aWUG4ewPehwwfcbj92cafrEEJG')
 export const delegation=new PublicKey('DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh')
@@ -81,7 +80,6 @@ export class Channel{
  const tx=new Transaction({recentBlockhash:this.hash,feePayer:signerKey}).add(ix)
  tx.sign(this.key)
  const sig=await er.sendRawTransaction(tx.serialize(),{skipPreflight:kind===0&&!finish,maxRetries:0,preflightCommitment:'processed'})
- if(sig!==bs58.encode(tx.signature!))throw Error('Unexpected ER signature')
  return sig
  }
 }

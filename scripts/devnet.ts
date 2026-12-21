@@ -1,4 +1,4 @@
-import {Keypair,PublicKey,SystemProgram} from '@solana/web3.js'
+import {Connection,Keypair,SystemProgram} from '@solana/web3.js'
 import {readFileSync} from 'node:fs'
 import {homedir} from 'node:os'
 import assert from 'node:assert/strict'
@@ -10,7 +10,7 @@ async function run(){
  console.log('ER identity',validator)
  assert.equal(await base.getGenesisHash(),'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG')
  assert((await base.getAccountInfo(program))?.executable,'Program unavailable on devnet')
- const host=Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(homedir()+'/.config/solana/id.json','utf8'))))
+ const host=Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(process.env.SOLANA_KEYPAIR_PATH||homedir()+'/.config/solana/id.json','utf8'))))
  const guest=Keypair.generate()
  const code=Keypair.generate().publicKey.toBase58().slice(0,8).toUpperCase()
  const players=[host,guest],sessions=[Keypair.generate(),Keypair.generate()]
@@ -35,19 +35,26 @@ async function run(){
  await wait(s=>s.routed)
  console.log('Ready A',await a.post(4));await wait(s=>s.ready===1)
  console.log('Ready B',await b.post(4));await wait(s=>s.ready===3)
+ const peer=new Connection(er.rpcEndpoint,'processed')
  console.log('Move',await b.post(0,25,0))
- await wait(s=>s.pos[1][0]>1)
+ const moved=await wait(s=>s.pos[1][0]>1)
+ const observed=await wait(s=>s.seq[1]>=moved.seq[1],peer)
+ assert.deepEqual(observed.pos,moved.pos)
+ assert.equal(observed.end,moved.end)
+ assert.equal(observed.owner,moved.owner)
  for(let n=0;n<16;n++){
  const s=await read(er,code)
  if(!s||s.winner)break
  const c=s.owner?b:a
  await c.renew()
  const t=Date.now()
- const start=c.post(1)
- await sleep(s.owner?240:680)
- const end=c.post(2)
- console.log('Shot',s.owner,await start,await end,Date.now()-t)
+ const [start,end]=await Promise.all([c.post(1),sleep(s.owner?240:680).then(()=>c.post(2))])
+ console.log('Shot',s.owner,start,end,Date.now()-t)
  const result=await wait(v=>v.shot>s.shot||!!v.winner)
+ const sync=await wait(v=>v.shot===result.shot,peer)
+ assert.deepEqual(sync.score,result.score)
+ assert.equal(sync.owner,result.owner)
+ assert.equal(sync.winner,result.winner)
  console.log('Score',result.score)
  if(result.winner)break
  await sleep(1000)

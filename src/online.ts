@@ -55,6 +55,13 @@ export class Online extends Game{
  if(this.sub!==undefined)void er.removeAccountChangeListener(this.sub).catch(()=>{})
  }
  private fail(e:unknown){
+ if(this.stopped||this.verified)return
+ // A heartbeat can arrive after the final basket, or after the other
+ // signer has already returned the account to devnet. Recheck ownership.
+ if(this.state?.winner&&e instanceof Error&&/0x1770|read-only account/i.test(e.message)){
+ this.message='Checking settlement on devnet…'
+ return
+ }
  this.message=(e instanceof Error?e.message:'Connection lost').slice(0,145)
  if(this.live)this.say('RECONNECTING')
  }
@@ -103,6 +110,7 @@ export class Online extends Game{
  this.receive(s)
  if(s.winner)return
  if(Date.now()-this.channel.stamp>3000)await this.channel.renew()
+ if(this.stopped||this.state?.winner)return
  if(!s.end||Date.now()-this.lastTick>1300){
  this.lastTick=Date.now()
  await this.channel.post(4)
@@ -134,7 +142,7 @@ export class Online extends Game{
  }
  if(s.winner){
  this.winner=(s.winner-1)^this.side;this.live=false;this.message='Confirming result…'
- if(this.winner===1)this.retry=Date.now()+4000
+ if(this.winner===1)this.retry=Date.now()+15000
  }
  }
  private post(kind:number,x=0,z=0){

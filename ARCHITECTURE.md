@@ -10,7 +10,7 @@ Players can finish a 3D half-court match in a browser. Judges should be able to 
 - Show both players, the clock and scores throughout play. Show the winner, full pool and zero loser award once the match ends.
 - Ship a tested Vercel demo with setup instructions and evidence of real rollup execution.
 
-## Proposed design
+## Implementation
 
 Use React, strict TypeScript, Vite and React Three Fiber. Follow the four REF images for the player-led menu, matchup, elevated trailing camera, compact scoreboard and bold winner screen. Build an original wood court with orange and charcoal graphics.
 
@@ -18,10 +18,9 @@ Practice runs locally without a wallet. Online, two signed room entries create a
 
 The program checks identity, action sequence, elapsed time, speed, possession and defensive range. It computes shot outcomes, scores and a single final award. Reconnecting clients reload the same state while the clock runs. Commit the result and verify it on Solana before showing settlement as confirmed.
 
-## Open questions
+## Verified configuration
 
-
-- Which SDK and toolchain combination passes a real delegation and commit test?
+Anchor 1.2.2, ephemeral-rollups-sdk 0.16.2 and platform tools v1.54 targeting sBPF v3 passed a live two-signer devnet match. The program pins MagicBlock EU. See the [transaction evidence and limitations](README.md#live-verification).
 
 ## Out of scope
 
