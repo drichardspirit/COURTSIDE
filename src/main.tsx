@@ -11,6 +11,8 @@ import './style.css'
 
 function App(){
  const [g,set]=useState(new Game()),[,refresh]=useState(0),[wallet,connect]=useState('Connect wallet'),[msg,error]=useState('')
+ const charge=g.p[0].charge
+ const green=charge>=.52&&charge<=.84
  const home=!g.live&&g.winner<0
  const [account,save]=useState<Wallet>(),[code,edit]=useState(''),[busy,lock]=useState(false)
  const online=g instanceof Online?g:null
@@ -75,7 +77,7 @@ function App(){
  <div className="hud">YOU <b>{g.p[0].score}</b><time>{g.time>59?'1:00':g.time?'0:'+String(Math.ceil(g.time)%60).padStart(2,'0'):'OT'}</time><b>{g.p[1].score}</b> {online?.opponent||'CPU'}</div>
  <button className="exit" onClick={()=>set(new Game())}>Exit</button>
  <div className="notice">{g.t<g.until?g.notice:g.time===0?'SUDDEN DEATH':g.owner===0?'YOUR BALL':g.owner===1?'DEFEND':'LOOSE BALL'}</div>
- <div className="meter"><i style={{left:g.p[0].charge*100+'%'}}/></div>
+ <div className={green?'meter green':'meter'}>{charge>0&&<strong>{green?'RELEASE':charge<.52?'HOLD':'LATE'}</strong>}<i style={{left:charge*100+'%'}}/></div>
  <footer>WASD / arrows　Move　　 Space　Release in green　　 E　Steal / block</footer>
  <div className="touch"><div className="pad" onPointerDown={stick} onPointerMove={stick} onLostPointerCapture={()=>g.stick=[0,0]}><div style={{transform:'translate('+g.stick[0]*35+'px,'+g.stick[1]*35+'px)'}}/></div>
  <button onPointerDown={()=>g.defend(0)}>Guard</button>

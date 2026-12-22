@@ -40,3 +40,21 @@ test('practice runs through CPU possessions to a single winner',()=>{
  expect(g.live).toBe(false)
  expect(g.p[g.winner].score).toBeGreaterThan(g.p[1-g.winner].score)
 })
+
+test('an open practice release just outside green can score at distance',()=>{
+ for(const charge of [.49,.87]){
+ const g=game()
+ Object.assign(g.p[0],{x:4,z:9,charge})
+ g.shoot(0)
+ for(let i=0;i<200;i++)g.step(1/120)
+ expect(g.p[0].score).toBe(2)
+ }
+})
+test('CPU allows a centered catch and shoot even at close range',()=>{
+ const g=new Game();g.live=true
+ Object.assign(g.p[1],{x:-1,z:6})
+ g.keys.add('Space')
+ for(let i=0;i<82;i++)g.step(1/120)
+ g.shoot(0)
+ expect(g.notice).toBe('PERFECT')
+})

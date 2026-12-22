@@ -7,7 +7,7 @@ export class Game{
  p=[player(-1,7),player(1,4)]
  time=60; t=0; owner=0; winner=-1; live=false; notice=''; until=0
  ball={x:0,y:1,z:0,vx:0,vy:0,vz:0}
- keys=new Set<string>(); stick=[0,0]; ai=0; last=0
+ keys=new Set<string>(); stick=[0,0]; ai=1.6; last=0
  say(s:string){this.notice=s;this.until=this.t+.85}
  get distance(){return Math.hypot(this.p[0].x-this.p[1].x,this.p[0].z-this.p[1].z)}
  finish(){
@@ -28,7 +28,8 @@ export class Game{
  const blocked=this.distance<1.65&&d.jump>.06&&d.z<p.z+.5
  const duration=.67+dist*.055
  // Keep the full green band centered. Near misses lose more accuracy at range.
- const miss=Math.sign(err)*Math.max(0,Math.abs(err)-.095)*(2.25+.21*dist)
+ const tolerance=i===0?.16:.095
+ const miss=Math.sign(err)*Math.max(0,Math.abs(err)-tolerance)*(2.25+.21*dist)
  this.ball={x:p.x,y:2.35,z:p.z,vx:(miss-p.x)/duration,vz:blocked?3:(-p.z+miss*.5)/duration,vy:blocked?1:(hoop-2.35)/duration+5*duration}
  p.jump=.54;p.shot=.55;p.charge=0;this.owner=-1;this.last=i
  this.say(blocked?'BLOCK':!miss?'PERFECT':err<0?'EARLY':'LATE')
@@ -52,9 +53,9 @@ export class Game{
  if(r<.84){const f=(.84-r)/Math.max(r,.01);b.x=clamp(b.x+(b.x-a.x)*f,-6.8,6.8);b.z=clamp(b.z+(b.z-a.z)*f,.6,11)}
  if(this.owner===0){
  if(k('Space'))a.charge=Math.min(1,a.charge+dt)
- if(this.t>this.ai&&r<1.24&&(a.charge>.54+.21*Math.sin(this.t*2)||(!a.charge&&Math.sin(this.t*3)>.96)))this.defend(1)
+ if(this.t>this.ai&&r<1.12&&(a.charge>.82+.13*Math.sin(this.t*2)||(!a.charge&&Math.sin(this.t*3)>.99)))this.defend(1)
  }else if(this.owner===1&&this.t>this.ai){
- b.charge+=dt;if(b.charge>.66+.18*Math.sin(this.ai*13))this.shoot(1)
+ b.charge+=dt;if(b.charge>.66+.24*Math.sin(this.ai*13))this.shoot(1)
  }
  if(this.owner>=0){
  const p=this.p[this.owner]
