@@ -1,5 +1,7 @@
 # COURTSIDE · 1v1 basketball on Solana
 
+**Solana Devnet Program ID** · [`EZZXe5oUJrwBjRUsg3aWUG4ewPehwwfcbj92cafrEEJG`](https://explorer.solana.com/address/EZZXe5oUJrwBjRUsg3aWUG4ewPehwwfcbj92cafrEEJG?cluster=devnet)
+
 **[Play COURTSIDE](https://courtside-halfcourt.vercel.app/) · [Inspect a settled match](https://explorer.solana.com/address/CM8edcG48WDWi2haQe3rDidJ6r8VHhGEKq2JQJxQw6wR?cluster=devnet) · [Read the game program](programs/courtside/src/lib.rs)**
 
 COURTSIDE is a 3D half-court basketball game built for the MagicBlock Solana Blitz hackathon. Challenge a friend across devices or warm up against the CPU. You have 60 seconds to create space, time your release and defend the next possession.
