@@ -132,4 +132,3 @@ node target/controllers.cjs
 
 To reconnect, use **Join** with the original code and wallet in the same tab. The match clock continues during a disconnect.
 
-The short-lived signers are application-specific. The MagicBlock Session Keys program is not used. A session seed in sessionStorage is accessible to same-origin scripts. It has no wallet authority and expires for gameplay 30 minutes after creation. Closing the tab loses the key. Abandoned rooms have no rent reclamation or automatic forfeit. Online timing assumes roughly 100 EU rollup slots per second. Network jitter affects shot timing. This prototype has not been audited.
